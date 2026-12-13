@@ -38,8 +38,8 @@ A standalone Windows application planned for a future release. It will allow use
 
 ## 🚀 Links
 
-- **Repository:** [CleanBox-Launcher](https://github.com/Art4k1/CleanBox-Launcher)
-- **Web Version:** [CleanBox Web](https://art4k1.github.io/CleanBox-Web/)
+- **Launcher:** [CleanBox-Launcher](https://art4k1.github.io/CleanBox-Launcher/)
+- **CleanBox Web Version:** [CleanBox Web](https://art4k1.github.io/CleanBox-Web/)
 
 ## 📌 Project Status
 
