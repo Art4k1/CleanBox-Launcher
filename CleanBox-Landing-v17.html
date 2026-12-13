@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080b12">
+<meta name="description" content="CleanBox — удобный инструмент для работы с файлами в браузере и на Windows.">
+<title>CleanBox — очистка без лишнего</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%2369e7ff'/%3E%3Cpath d='M5 8 12 4l7 4v8l-7 4-7-4V8Z' fill='none' stroke='%2306101a' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='m9 12 2 2 4-4' fill='none' stroke='%2306101a' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#080b12;--panel:#0f1521;--panel2:#171f30;
+  --line:rgba(165,185,220,.11);--text:#f2f6ff;--muted:#8f9cb5;
+  --a:#718cff;--c:#69e7ff;--ok:#3ed598;--ink:#06101a;
+  --grad:linear-gradient(135deg,var(--c),var(--a));
+  --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px)
+}
+*{box-sizing:border-box;margin:0}
+/* Launcher-only: no accidental text selection / long-press callouts */
+html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html{scroll-behavior:smooth;scroll-padding-top:84px;height:100%}
+body{
+  font-family:'Plus Jakarta Sans',Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+  background:var(--bg);color:var(--text);min-height:100%;
+  padding-top:var(--safe-t);padding-bottom:var(--safe-b);
+  background-image:radial-gradient(60% 40% at 80% 0,rgba(113,140,255,.2),transparent),radial-gradient(50% 40% at 0 100%,rgba(105,231,255,.11),transparent);
+  background-attachment:fixed;-webkit-font-smoothing:antialiased;overflow-x:hidden
+}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--c);outline-offset:3px}
+
+/* mobile block (kept from v10) */
+#mobile-block{display:none;position:fixed;inset:0;z-index:99999;background:var(--bg);color:var(--text);align-items:center;justify-content:center;padding:28px;text-align:center}
+#mobile-block .mb-card{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+#mobile-block h2{font:700 19px/1.3 'Unbounded',sans-serif;margin:0 0 12px}
+#mobile-block p{font-size:15px;line-height:1.6;color:var(--muted)}
+body.mobile-blocked>*:not(#mobile-block){display:none!important}
+body.mobile-blocked #mobile-block{display:flex!important}
+
+.app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+
+/* sidebar */
+.side{position:sticky;top:0;height:100vh;background:rgba(15,21,33,.8);border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:6px;backdrop-filter:blur(14px)}
+.brand{display:flex;align-items:center;gap:11px;padding:0 8px 20px}
+.logo{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:11px;background:var(--grad);color:var(--ink);box-shadow:0 0 28px rgba(105,231,255,.22)}
+.logo svg{width:22px;height:22px}
+.brand b{display:block;font:700 14px 'Unbounded',sans-serif}
+.brand small{display:block;margin-top:3px;color:var(--muted);font-size:11px;font-weight:600}
+.nav a{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:11px;color:var(--muted);font-weight:600;font-size:14px;transition:.2s}
+.nav a svg{width:19px;height:19px;flex:none}
+.nav a:hover,.nav a.on{background:var(--panel2);color:var(--text)}
+.nav a.on{box-shadow:inset 3px 0 var(--c)}
+
+/* top bar */
+.main{min-width:0}
+.top{position:sticky;top:var(--safe-t);z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 32px;background:rgba(8,11,18,.7);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top .mbrand{display:none;align-items:center;gap:10px;font:700 13px 'Unbounded',sans-serif}
+.top .mbrand .logo{width:30px;height:30px;border-radius:9px}
+.top .mbrand .logo svg{width:18px;height:18px}
+.ver{font-size:13px;color:var(--muted);font-weight:600}
+.lang-select{
+  appearance:none;-webkit-appearance:none;cursor:pointer;
+  background-color:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:999px;
+  padding:9px 36px 9px 16px;font:700 12.5px 'Plus Jakarta Sans',sans-serif;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238f9cb5' stroke-width='2.4'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center;transition:border-color .2s
+}
+.lang-select:hover,.lang-select:focus{border-color:rgba(105,231,255,.5)}
+.lang-select option{background:#121826;color:#f2f6ff}
+
+/* hero */
+.hero{
+  margin:28px 32px 0;border-radius:26px;overflow:hidden;position:relative;border:1px solid var(--line);
+  background:linear-gradient(120deg,rgba(113,140,255,.28),rgba(105,231,255,.12) 45%,var(--panel) 80%);
+  display:grid;grid-template-columns:1.1fr .9fr;align-items:center;min-height:480px
+}
+.hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(90deg,#000,transparent 85%);-webkit-mask-image:linear-gradient(90deg,#000,transparent 85%)}
+.hcopy{position:relative;padding:48px 0 48px 44px}
+h1{font:700 clamp(28px,3.6vw,46px)/1.12 'Unbounded',sans-serif;letter-spacing:-.02em;overflow-wrap:break-word}
+.lead{margin:18px 0 30px;color:#c3cee3;font-size:17px;line-height:1.6;max-width:46ch}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;font:700 15px 'Plus Jakarta Sans',sans-serif;border:0;border-radius:14px;padding:15px 22px;cursor:pointer;color:var(--ink);transition:transform .2s,box-shadow .2s}
+.play{background:var(--grad);font-size:16px;padding:18px 30px;box-shadow:0 10px 34px rgba(105,231,255,.28),inset 0 1px rgba(255,255,255,.45)}
+.play:hover{transform:translateY(-2px);box-shadow:0 14px 44px rgba(105,231,255,.42),inset 0 1px rgba(255,255,255,.45)}
+.play svg{width:19px;height:19px}
+.hnote{margin-top:16px;font-size:13px;line-height:1.6;color:var(--muted);max-width:52ch}
+
+/* desktop window mock */
+.mock{position:relative;display:flex;justify-content:center;padding:30px 44px 30px 0}
+.win{width:min(340px,100%);background:#0b111c;border:1px solid rgba(165,185,220,.2);border-radius:18px;overflow:hidden;box-shadow:0 30px 70px rgba(0,0,0,.55),0 0 80px rgba(105,231,255,.16);transform:rotate(2.5deg)}
+.wbar{display:flex;align-items:center;gap:6px;padding:11px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.wbar i{width:9px;height:9px;border-radius:50%;background:#2a3550}
+.wbar span{margin-left:8px;font-size:11px;font-weight:600;color:var(--muted)}
+.wbody{padding:10px;display:flex;flex-direction:column;gap:2px}
+.fr{display:grid;grid-template-columns:34px 1fr auto 22px;align-items:center;gap:10px;padding:9px 8px;border-radius:11px}
+.fr:nth-child(odd){background:rgba(255,255,255,.025)}
+.ext{height:28px;border-radius:8px;display:grid;place-items:center;font-size:9px;font-weight:800;color:var(--c);background:rgba(105,231,255,.1);border:1px solid rgba(105,231,255,.18)}
+.fr:nth-child(2) .ext{color:#aebaff;background:rgba(113,140,255,.12);border-color:rgba(113,140,255,.25)}
+.fn{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fs{font-size:11px;color:var(--muted);font-weight:600}
+.ck{width:20px;height:20px;border-radius:50%;background:var(--grad);display:grid;place-items:center;color:var(--ink);transition:opacity .45s,transform .45s cubic-bezier(.3,1.6,.5,1)}
+.ck svg{width:12px;height:12px}
+.fr{transition:background .4s}
+.win.run .fr:not(.done) .ck{opacity:0;transform:scale(.3)}
+.win.run .fr.cur{background:rgba(105,231,255,.09)}
+.fr.done .fn{color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(143,156,181,.6)}
+.fn{transition:color .4s}
+.wbody,.wfoot{transition:opacity .45s}
+.win.fade .wbody,.win.fade .wfoot{opacity:0}
+.wfoot{display:flex;align-items:center;gap:14px;padding:14px 18px 18px}
+.bar{flex:1;height:6px;border-radius:99px;background:var(--panel2);overflow:hidden}
+.bar b{display:block;height:100%;width:100%;border-radius:inherit;background:var(--grad)}
+.freed{font:700 12px 'Unbounded',sans-serif;color:var(--c);white-space:nowrap;min-width:92px;text-align:right;font-variant-numeric:tabular-nums}
+
+/* features */
+h2{font:700 20px 'Unbounded',sans-serif;margin:52px 32px 18px}
+.widgets{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:0 32px}
+.w{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
+.w .ic{width:48px;height:48px;border-radius:14px;background:linear-gradient(145deg,rgba(105,231,255,.18),rgba(113,140,255,.1));border:1px solid rgba(105,231,255,.22);box-shadow:inset 0 1px rgba(255,255,255,.07),0 0 26px rgba(105,231,255,.1);display:grid;place-items:center;color:var(--c);margin-bottom:16px}
+.w .ic svg{width:26px;height:26px;overflow:visible}
+.w:nth-child(2) .ic svg{width:30px;height:30px}
+.w h3{font-size:16px;margin-bottom:6px}
+.w p{color:var(--muted);font-size:14px;line-height:1.55}
+
+/* version cards */
+.get{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin:0 32px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:26px;display:grid;grid-template-rows:subgrid;grid-row:span 4;row-gap:16px;position:relative}
+.card .row{display:flex;align-items:center;gap:14px}
+.card .plat{width:48px;height:48px;flex:none;border-radius:14px;background:var(--panel2);display:grid;place-items:center}
+.card .plat svg{width:26px;height:26px}
+.card h3{font-size:18px}
+.card small{color:var(--muted);font-size:13px}
+.card>p{color:var(--muted);font-size:14px;line-height:1.6}
+.btn.dlb{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text)}
+.btn.dlb.go{background:var(--grad);border:0;color:var(--ink);box-shadow:0 8px 26px rgba(105,231,255,.14)}
+.btn.dlb.go:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(105,231,255,.28)}
+.btn svg{width:18px;height:18px}
+.vt{display:flex;align-items:center;gap:11px;font-size:13px;line-height:1.5;color:var(--muted);padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel2)}
+.vt svg{width:22px;height:22px;color:var(--c);flex:none;margin-top:1px}
+.vt b{color:var(--text);display:block;font-size:13.5px;margin-bottom:2px}
+.vt.off{border:1px dashed rgba(165,185,220,.2);background:transparent}
+.vt.off svg{color:var(--muted)}
+.fl{display:flex;align-items:center;gap:8px;margin-top:3px}
+.fl i{width:5px;height:5px;border-radius:50%;background:#9eacff;box-shadow:0 0 8px rgba(158,172,255,.7);flex:none}
+.tipwrap{position:relative}
+.btn[aria-disabled=true]{cursor:not-allowed;background:var(--panel2);color:var(--muted);border:1px dashed rgba(165,185,220,.24)}
+.tip{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translate(-50%,4px);background:#f2f6ff;color:#0d1320;font-size:12.5px;font-weight:600;padding:9px 13px;border-radius:10px;width:max-content;max-width:min(260px,80vw);text-align:center;opacity:0;pointer-events:none;transition:.18s;z-index:5}
+.tip::after{content:"";position:absolute;top:100%;left:50%;margin-left:-6px;border:6px solid transparent;border-top-color:#f2f6ff}
+.tipwrap:hover .tip,.tipwrap:focus-within .tip,.tipwrap.show .tip{opacity:1;transform:translate(-50%,0)}
+
+footer{margin:56px 32px 0;padding:24px 0 40px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+/* responsive */
+@media(max-width:980px){
+  .app{grid-template-columns:1fr}
+  .side{display:none}
+  .top{padding:12px 18px}.top .mbrand{display:flex}.ver{display:none}
+  .hero{margin:18px 18px 0;grid-template-columns:1fr;min-height:0}
+  .hcopy{padding:34px 26px 8px}
+  .mock{padding:10px 20px 40px}
+  .win{transform:none;width:min(320px,100%)}
+  h2{margin-left:18px;margin-right:18px}
+  .widgets{grid-template-columns:1fr;margin:0 18px}
+  .get{grid-template-columns:1fr;margin:0 18px}
+  .card{display:flex;flex-direction:column;grid-row:auto}
+  footer{margin:44px 18px 0}
+  .play{width:100%}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div id="mobile-block" role="alert" aria-live="assertive">
+  <div class="mb-card">
+    <h2>CleanBox is not available on mobile devices</h2>
+    <p>This launcher is designed for desktop computers only. Please open CleanBox on a PC or laptop using the latest version of Chrome or Edge.</p>
+  </div>
+</div>
+
+<div class="app">
+  <aside class="side">
+    <a class="brand" href="#top" aria-label="CleanBox">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m8 12 2.5 2.5L16.5 8.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span><b>CleanBox</b></span>
+    </a>
+    <nav class="nav" id="nav">
+      <a href="#top" class="on"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><span data-i18n="navHome"></span></a>
+      <a href="#features"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span data-i18n="navFeat"></span></a>
+      <a href="#get"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 20h16"/></svg><span data-i18n="navGet"></span></a>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <div class="mbrand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m8 12 2.5 2.5L16.5 8.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>CleanBox</div>
+      <span class="ver" data-i18n="tagline"></span>
+      <select class="lang-select" id="language" aria-label="Language">
+        <option value="en" selected>English</option>
+        <option value="ru">Русский</option>
+        <option value="uk">Українська</option>
+        <option value="es">Español</option>
+        <option value="zh">简体中文</option>
+        <option value="de">Deutsch</option>
+        <option value="fr">Français</option>
+        <option value="pt">Português</option>
+        <option value="ja">日本語</option>
+      </select>
+    </header>
+
+    <main>
+      <div class="hero" id="top">
+        <div class="hcopy">
+          <h1><span data-i18n="heroTop"></span><br><span data-i18n="heroBottom"></span></h1>
+          <p class="lead" data-i18n="lead"></p>
+          <a class="btn play" href="#get"><span data-i18n="start"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m0 0-6-6m6 6 6-6"/></svg></a>
+          <p class="hnote" data-i18n="hnote"></p>
+        </div>
+        <div class="mock" aria-hidden="true">
+          <div class="win">
+            <div class="wbar"><i></i><i></i><i></i><span>D:\Downloads</span></div>
+            <div class="wbody">
+              <div class="fr"><span class="ext">ZIP</span><span class="fn">backup_2021.zip</span><span class="fs">3.1 GB</span><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></div>
+              <div class="fr"><span class="ext">MP4</span><span class="fn">screen_rec_copy.mp4</span><span class="fs">2.5 GB</span><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></div>
+              <div class="fr"><span class="ext">EXE</span><span class="fn">setup_old.exe</span><span class="fs">482 MB</span><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></div>
+              <div class="fr"><span class="ext">PNG</span><span class="fn">IMG_0412 (1).png</span><span class="fs">6 MB</span><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></div>
+            </div>
+            <div class="wfoot"><div class="bar"><b></b></div><span class="freed">− 6.1 GB</span></div>
+          </div>
+        </div>
+      </div>
+
+      <section id="features">
+        <h2 data-i18n="feat_h"></h2>
+        <div class="widgets">
+          <div class="w"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor" fill-opacity=".16"/></svg></div><h3 data-i18n="f1t"></h3><p data-i18n="f1d"></p></div>
+          <div class="w"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3.5 5.4v6.3c0 5.1 3.5 9.2 8.5 10.8 5-1.6 8.5-5.7 8.5-10.8V5.4z" fill="currentColor" fill-opacity=".2"/></svg></div><h3 data-i18n="f2t"></h3><p data-i18n="f2d"></p></div>
+          <div class="w"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2" fill="currentColor" fill-opacity=".16"/><path d="M8 21h8M12 17v4"/></svg></div><h3 data-i18n="f3t"></h3><p data-i18n="f3d"></p></div>
+        </div>
+      </section>
+
+      <section id="get">
+      <h2 data-i18n="get_h"></h2>
+      <div class="get">
+        <article class="card">
+          <div class="row">
+            <div class="plat"><svg viewBox="0 0 24 24" fill="none" stroke="#69e7ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg></div>
+            <div><h3 data-i18n="webTitle"></h3><small data-i18n="browser"></small></div>
+          </div>
+          <p data-i18n="webDesc"></p>
+          <a class="btn dlb go" href="https://art4k1.github.io/CleanBox-Web/"><span data-i18n="webButton"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+          <div class="vt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span><b data-i18n="firstTitle"></b><span data-i18n="firstDesc"></span></span></div>
+        </article>
+
+        <article class="card">
+                    <div class="row">
+            <div class="plat"><svg viewBox="0 0 24 24" fill="#4cc2ff"><path d="M3 5.5 11 4.4v7H3zm9-1.2L21 3v8.4h-9zM3 12.6h8v7L3 18.5zm9 0h9V21l-9-1.3z"/></svg></div>
+            <div><h3 data-i18n="launcherTitle"></h3><small>Windows</small></div>
+          </div>
+          <p data-i18n="launcherDesc"></p>
+          <div class="tipwrap" id="tipwrap">
+            <button type="button" class="btn dlb" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 20h16"/></svg><span data-i18n="comingSoon"></span></button>
+            <span class="tip" role="tooltip" data-i18n="launcherTip"></span>
+          </div>
+          <div class="vt off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7.5 12 4l7 3.5v9L12 20l-7-3.5v-9Z"/><path d="m9 12 2 2 4-4"/></svg><span><b data-i18n="launcherListTitle"></b><span class="fl"><i></i><span data-i18n="launcherFeature1"></span></span><span class="fl"><i></i><span data-i18n="launcherFeature2"></span></span></span></div>
+        </article>
+      </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>© CleanBox</span>
+    </footer>
+  </div>
+</div>
+
+<script>
+(() => {
+  const translations = {
+    en: {
+      navHome: "Home",
+      navFeat: "Features",
+      navGet: "Download",
+      tagline: "File cleanup tool",
+      heroTop: "Clean work",
+      heroBottom: "with files.",
+      lead: "CleanBox helps you clear out clutter and keep your files in order.",
+      hnote: "The web version is ready to use. The Windows launcher is coming next.",
+      start: "Get started",
+      feat_h: "Features",
+      f1t: "Order in a few clicks",
+      f1d: "Review your files and clear out the extras in a couple of steps.",
+      f2t: "You choose what it sees",
+      f2d: "CleanBox only works with the drive or folder you open for it.",
+      f3t: "Nothing to install",
+      f3d: "Open the web version and start right away. No installer, no setup.",
+      get_h: "Download",
+      webTitle: "Web version",
+      browser: "Browser",
+      webDesc: "Works in the latest Chrome or Edge on a PC or laptop.",
+      webButton: "Open web version",
+      firstTitle: "First launch",
+      firstDesc: "Your browser will ask for file access. Allow it to get started.",
+      launcherTitle: "CleanBox Launcher",
+      launcherDesc: "A separate Windows app that opens CleanBox right from your desktop.",
+      comingSoon: "Coming soon",
+      launcherTip: "Not released yet. For now, use the web version.",
+      launcherListTitle: "What to expect",
+      launcherFeature1: "Launch from the desktop",
+      launcherFeature2: "No browser tab needed"
+    },
+    ru: {
+      navHome: "Главная",
+      navFeat: "Возможности",
+      navGet: "Скачать",
+      tagline: "Очистка файлов",
+      heroTop: "Чистая работа",
+      heroBottom: "с файлами.",
+      lead: "CleanBox помогает избавиться от лишнего и держать файлы в порядке.",
+      hnote: "Веб-версия уже доступна. Следом выйдет лаунчер для Windows.",
+      start: "Начать",
+      feat_h: "Возможности",
+      f1t: "Порядок в пару кликов",
+      f1d: "Просмотри файлы и убери лишнее за пару шагов.",
+      f2t: "Ты выбираешь, что он видит",
+      f2d: "CleanBox работает только с тем диском или папкой, которые ты ему откроешь.",
+      f3t: "Ничего не нужно ставить",
+      f3d: "Открой веб-версию и начинай сразу. Без установщика и настройки.",
+      get_h: "Скачать",
+      webTitle: "Веб-версия",
+      browser: "Браузер",
+      webDesc: "Работает в последних версиях Chrome и Edge на ПК или ноутбуке.",
+      webButton: "Открыть веб-версию",
+      firstTitle: "Первый запуск",
+      firstDesc: "Браузер запросит доступ к файлам. Разреши его, чтобы начать.",
+      launcherTitle: "CleanBox Launcher",
+      launcherDesc: "Отдельное приложение для Windows, которое открывает CleanBox прямо с рабочего стола.",
+      comingSoon: "Скоро",
+      launcherTip: "Пока не вышел. Сейчас можно пользоваться веб-версией.",
+      launcherListTitle: "Чего ждать",
+      launcherFeature1: "Запуск с рабочего стола",
+      launcherFeature2: "Без вкладки браузера"
+    },
+    uk: {
+      navHome: "Головна",
+      navFeat: "Можливості",
+      navGet: "Завантажити",
+      tagline: "Очищення файлів",
+      heroTop: "Чиста робота",
+      heroBottom: "з файлами.",
+      lead: "CleanBox допомагає позбутися зайвого й тримати файли в порядку.",
+      hnote: "Вебверсія вже доступна. Далі з’явиться лаунчер для Windows.",
+      start: "Почати",
+      feat_h: "Можливості",
+      f1t: "Лад за кілька кліків",
+      f1d: "Переглянь файли й прибери зайве за кілька кроків.",
+      f2t: "Ти обираєш, що він бачить",
+      f2d: "CleanBox працює лише з тим диском або текою, які ти йому відкриєш.",
+      f3t: "Нічого не треба встановлювати",
+      f3d: "Відкрий вебверсію й починай одразу. Без інсталятора й налаштувань.",
+      get_h: "Завантажити",
+      webTitle: "Вебверсія",
+      browser: "Браузер",
+      webDesc: "Працює в останніх версіях Chrome і Edge на ПК або ноутбуці.",
+      webButton: "Відкрити вебверсію",
+      firstTitle: "Перший запуск",
+      firstDesc: "Браузер попросить доступ до файлів. Дозволь його, щоб почати.",
+      launcherTitle: "CleanBox Launcher",
+      launcherDesc: "Окрема програма для Windows, яка відкриває CleanBox просто з робочого столу.",
+      comingSoon: "Незабаром",
+      launcherTip: "Поки що не вийшов. Наразі користуйся вебверсією.",
+      launcherListTitle: "Чого чекати",
+      launcherFeature1: "Запуск з робочого столу",
+      launcherFeature2: "Без вкладки браузера"
+    },
+    es: {
+      navHome: "Inicio",
+      navFeat: "Funciones",
+      navGet: "Descargar",
+      tagline: "Limpieza de archivos",
+      heroTop: "Trabajo limpio",
+      heroBottom: "con archivos.",
+      lead: "CleanBox te ayuda a quitar lo que sobra y a mantener tus archivos en orden.",
+      hnote: "La versión web ya está disponible. El lanzador para Windows llegará después.",
+      start: "Empezar",
+      feat_h: "Funciones",
+      f1t: "Orden en pocos clics",
+      f1d: "Revisa tus archivos y elimina lo que sobra en un par de pasos.",
+      f2t: "Tú decides qué ve",
+      f2d: "CleanBox solo trabaja con la unidad o carpeta que le abras.",
+      f3t: "Nada que instalar",
+      f3d: "Abre la versión web y empieza al instante. Sin instalador ni configuración.",
+      get_h: "Descargar",
+      webTitle: "Versión web",
+      browser: "Navegador",
+      webDesc: "Funciona en las últimas versiones de Chrome o Edge en un PC o portátil.",
+      webButton: "Abrir versión web",
+      firstTitle: "Primer inicio",
+      firstDesc: "El navegador pedirá acceso a los archivos. Permítelo para empezar.",
+      launcherTitle: "CleanBox Launcher",
+      launcherDesc: "Una aplicación independiente para Windows que abre CleanBox desde el escritorio.",
+      comingSoon: "Próximamente",
+      launcherTip: "Aún no está disponible. Por ahora, usa la versión web.",
+      launcherListTitle: "Qué esperar",
+      launcherFeature1: "Se abre desde el escritorio",
+      launcherFeature2: "Sin pestaña del navegador"
+    },
+    zh: {
+      navHome: "首页",
+      navFeat: "功能",
+      navGet: "下载",
+      tagline: "文件清理工具",
+      heroTop: "轻松处理",
+      heroBottom: "文件。",
+      lead: "CleanBox 帮你清理多余文件，让文件井井有条。",
+      hnote: "网页版现已可用，Windows 启动器即将推出。",
+      start: "开始使用",
+      feat_h: "功能",
+      f1t: "几步即可整理",
+      f1d: "浏览你的文件，几步就能清掉多余内容。",
+      f2t: "由你决定可见范围",
+      f2d: "CleanBox 只会处理你为它打开的磁盘或文件夹。",
+      f3t: "无需安装",
+      f3d: "打开网页版即可开始，无需安装程序，也无需设置。",
+      get_h: "下载",
+      webTitle: "网页版本",
+      browser: "浏览器",
+      webDesc: "在电脑上使用最新版 Chrome 或 Edge 即可运行。",
+      webButton: "打开网页版本",
+      firstTitle: "首次启动",
+      firstDesc: "浏览器会请求文件访问权限，允许后即可开始。",
+      launcherTitle: "CleanBox Launcher",
+      launcherDesc: "独立的 Windows 应用，可直接从桌面打开 CleanBox。",
+      comingSoon: "即将推出",
+      launcherTip: "尚未发布。目前请使用网页版。",
+      launcherListTitle: "你将获得",
+      launcherFeature1: "从桌面直接启动",
+      launcherFeature2: "无需打开浏览器标签页"
+    },
+    de: {
+      navHome: "Start",
+      navFeat: "Funktionen",
+      navGet: "Herunterladen",
+      tagline: "Dateibereinigung",
+      heroTop: "Sauber arbeiten",
+      heroBottom: "mit Dateien.",
+      lead: "CleanBox hilft dir, Überflüssiges loszuwerden und Ordnung in deinen Dateien zu halten.",
+      hnote: "Die Webversion ist bereit. Der Windows-Launcher folgt als Nächstes.",
+      start: "Loslegen",
+      feat_h: "Funktionen",
+      f1t: "Ordnung in wenigen Klicks",
+      f1d: "Sieh deine Dateien durch und räume Überflüssiges in wenigen Schritten weg.",
+      f2t: "Du bestimmst, was sichtbar ist",
+      f2d: "CleanBox arbeitet nur mit dem Laufwerk oder Ordner, den du dafür öffnest.",
+      f3t: "Nichts zu installieren",
+      f3d: "Öffne die Webversion und leg sofort los. Ohne Installer, ohne Einrichtung.",
+      get_h: "Herunterladen",
+      webTitle: "Webversion",
+      browser: "Browser",
+      webDesc: "Läuft in aktuellem Chrome oder Edge auf PC und Laptop.",
+      webButton: "Webversion öffnen",
+      firstTitle: "Erster Start",
+      firstDesc: "Dein Browser fragt nach Dateizugriff. Erlaube ihn, um loszulegen.",
+      launcherTitle: "CleanBox Launcher",
+      launcherDesc: "Eine eigene Windows-App, die CleanBox direkt vom Desktop öffnet.",
+      comingSoon: "Demnächst",
+      launcherTip: "Noch nicht erschienen. Nutze vorerst die Webversion.",
+      launcherListTitle: "Das erwartet dich",
+      launcherFeature1: "Start direkt vom Desktop",
+      launcherFeature2: "Kein Browser-Tab nötig"
+    },
+    fr: {
+      navHome: "Accueil",
+      navFeat: "Fonctionnalités",
+      navGet: "Télécharger",
+      tagline: "Nettoyage de fichiers",
+      heroTop: "Travail propre",
+      heroBottom: "avec les fichiers.",
+      lead: "CleanBox t’aide à te débarrasser du superflu et à garder tes fichiers en ordre.",
+      hnote: "La version web est prête. Le lanceur Windows arrive ensuite.",
+      start: "Commencer",
+      feat_h: "Fonctionnalités",
+      f1t: "De l’ordre en quelques clics",
+      f1d: "Passe tes fichiers en revue et retire le superflu en quelques étapes.",
+      f2t: "Tu choisis ce qu’il voit",
+      f2d: "CleanBox ne travaille qu’avec le disque ou le dossier que tu lui ouvres.",
+      f3t: "Rien à installer",
+      f3d: "Ouvre la version web et commence tout de suite. Sans installateur ni réglages.",
+      get_h: "Télécharger",
+      webTitle: "Version web",
+      browser: "Navigateur",
+      webDesc: "Fonctionne avec les dernières versions de Chrome ou Edge sur PC ou portable.",
+      webButton: "Ouvrir la version web",
+      firstTitle: "Premier lancement",
+      firstDesc: "Ton navigateur demandera l’accès aux fichiers. Autorise-le pour commencer.",
+      launcherTitle: "CleanBox Launcher",
+      launcherDesc: "Une application Windows distincte qui ouvre CleanBox directement depuis le bureau.",
+      comingSoon: "Bientôt disponible",
+      launcherTip: "Pas encore disponible. Pour l’instant, utilise la version web.",
+      launcherListTitle: "À quoi s’attendre",
+      launcherFeature1: "Lancement depuis le bureau",
+      launcherFeature2: "Pas d’onglet de navigateur"
+    },
+    pt: {
+      navHome: "Início",
+      navFeat: "Funcionalidades",
+      navGet: "Transferir",
+      tagline: "Limpeza de ficheiros",
+      heroTop: "Trabalho limpo",
+      heroBottom: "com ficheiros.",
+      lead: "O CleanBox ajuda-te a eliminar o que sobra e a manter os ficheiros em ordem.",
+      hnote: "A versão web já está disponível. O launcher para Windows chega a seguir.",
+      start: "Começar",
+      feat_h: "Funcionalidades",
+      f1t: "Ordem em poucos cliques",
+      f1d: "Revê os teus ficheiros e remove o que sobra em poucos passos.",
+      f2t: "Tu decides o que ele vê",
+      f2d: "O CleanBox só trabalha com a unidade ou pasta que lhe abrires.",
+      f3t: "Nada para instalar",
+      f3d: "Abre a versão web e começa já. Sem instalador nem configuração.",
+      get_h: "Transferir",
+      webTitle: "Versão web",
+      browser: "Navegador",
+      webDesc: "Funciona nas versões mais recentes do Chrome ou Edge, em PC ou portátil.",
+      webButton: "Abrir versão web",
+      firstTitle: "Primeira utilização",
+      firstDesc: "O navegador vai pedir acesso aos ficheiros. Permite-o para começar.",
+      launcherTitle: "CleanBox Launcher",
+      launcherDesc: "Uma aplicação independente para Windows que abre o CleanBox diretamente do ambiente de trabalho.",
+      comingSoon: "Em breve",
+      launcherTip: "Ainda não foi lançado. Por agora, usa a versão web.",
+      launcherListTitle: "O que esperar",
+      launcherFeature1: "Abre a partir do ambiente de trabalho",
+      launcherFeature2: "Sem separador do navegador"
+    },
+    ja: {
+      navHome: "ホーム",
+      navFeat: "機能",
+      navGet: "ダウンロード",
+      tagline: "ファイル整理ツール",
+      heroTop: "ファイルを",
+      heroBottom: "すっきり管理。",
+      lead: "CleanBox は、不要なファイルを片付けて、整理された状態を保つお手伝いをします。",
+      hnote: "ウェブ版はすぐに使えます。次は Windows 用ランチャーを公開予定です。",
+      start: "はじめる",
+      feat_h: "機能",
+      f1t: "数クリックで整理",
+      f1d: "ファイルを確認して、不要なものを数ステップで片付けられます。",
+      f2t: "見せる範囲は自分で決める",
+      f2d: "CleanBox は、あなたが開いたドライブやフォルダーだけを扱います。",
+      f3t: "インストール不要",
+      f3d: "ウェブ版を開くだけですぐに始められます。インストーラーも設定も不要です。",
+      get_h: "ダウンロード",
+      webTitle: "ウェブ版",
+      browser: "ブラウザー",
+      webDesc: "PC で最新の Chrome または Edge から利用できます。",
+      webButton: "ウェブ版を開く",
+      firstTitle: "初回起動",
+      firstDesc: "ブラウザーがファイルへのアクセスを求めます。許可すると始められます。",
+      launcherTitle: "CleanBox Launcher",
+      launcherDesc: "デスクトップから CleanBox を直接開ける、Windows 専用アプリです。",
+      comingSoon: "近日公開",
+      launcherTip: "まだ公開されていません。今はウェブ版をご利用ください。",
+      launcherListTitle: "予定している機能",
+      launcherFeature1: "デスクトップから起動",
+      launcherFeature2: "ブラウザーのタブが不要"
+    }
+  };
+
+  const selector = document.getElementById('language');
+
+  /* desktop-only guard (kept from v10) */
+  const phoneQuery = window.matchMedia('(max-width: 760px) and (pointer: coarse)');
+  function enforceDesktopOnly() {
+    const isPhone = phoneQuery.matches;
+    document.body.classList.toggle('mobile-blocked', isPhone);
+    const block = document.getElementById('mobile-block');
+    if (block) block.setAttribute('aria-hidden', String(!isPhone));
+  }
+  enforceDesktopOnly();
+  window.addEventListener('resize', enforceDesktopOnly, { passive: true });
+  phoneQuery.addEventListener?.('change', enforceDesktopOnly);
+
+  function setLanguage(lang) {
+    const dict = translations[lang] || translations.en;
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.dataset.i18n;
+      el.textContent = dict[key] ?? translations.en[key] ?? '';
+    });
+    document.title = 'CleanBox — ' + (dict.tagline || translations.en.tagline);
+    selector.value = lang;
+    try { localStorage.setItem('cleanbox-landing-lang', lang); } catch (_) {}
+  }
+  selector.addEventListener('change', () => setLanguage(selector.value));
+  let initial = 'en';
+  try { initial = localStorage.getItem('cleanbox-landing-lang') || 'en'; } catch (_) {}
+  setLanguage(translations[initial] ? initial : 'en');
+
+  /* hero demo: files are cleaned one by one, the counter follows; loops slowly */
+  const win = document.querySelector('.win');
+  if (win && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const rows = [...win.querySelectorAll('.fr')];
+    const bar = win.querySelector('.bar b');
+    const freed = win.querySelector('.freed');
+    const steps = [3.1, 5.6, 6.08, 6.09], total = 6.09;
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    let from = 0;
+    const show = v => { freed.textContent = '− ' + v.toFixed(1) + ' GB'; bar.style.width = (v / total * 100) + '%'; };
+    const tween = (to, ms) => new Promise(done => {
+      const a = from, t0 = performance.now();
+      (function frame(t) {
+        const k = Math.min(1, (t - t0) / ms), v = a + (to - a) * (1 - Math.pow(1 - k, 3));
+        show(v);
+        if (k < 1) requestAnimationFrame(frame); else { from = to; done(); }
+      })(t0);
+    });
+    (async () => {
+      win.classList.add('run');
+      for (;;) {
+        rows.forEach(r => r.classList.remove('cur', 'done'));
+        from = 0; show(0);
+        win.classList.remove('fade');
+        await wait(1400);
+        for (let i = 0; i < rows.length; i++) {
+          rows[i].classList.add('cur'); await wait(700);
+          rows[i].classList.replace('cur', 'done');
+          await tween(steps[i], Math.abs(steps[i] - from) < .05 ? 300 : 1500);
+          await wait(500);
+        }
+        await wait(4000);
+        win.classList.add('fade'); await wait(600);
+      }
+    })();
+  }
+
+  /* sidebar: highlight the section in view */
+  const links = [...document.querySelectorAll('#nav a')];
+  ['top','features','get'].forEach(id => {
+    new IntersectionObserver(es => es.forEach(e => {
+      if (e.isIntersecting) links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + id));
+    }), { rootMargin: '-40% 0px -55% 0px' }).observe(document.getElementById(id));
+  });
+
+  /* tooltip on the disabled button for touch screens */
+  const tipwrap = document.getElementById('tipwrap');
+  tipwrap.addEventListener('click', () => {
+    tipwrap.classList.add('show');
+    setTimeout(() => tipwrap.classList.remove('show'), 2600);
+  });
+})();
+</script>
+</body>
+</html>
